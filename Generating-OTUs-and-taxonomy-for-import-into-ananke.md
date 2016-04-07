@@ -1,6 +1,6 @@
-#Generating additional information for import into *timeclust*
+#Generating additional information for import into *Ananke*
 
-Taxonomic classifications and OTU numbers can be imported into *timeclust*, but they must be generated from the unique sequence file output from the *tabulate* subcommand. An example of generating taxonomic classifications from QIIME and OTU clusters from UPARSE is given below.
+Taxonomic classifications and OTU numbers can be imported into *Ananke*, but they must be generated from the unique sequence file output from the *tabulate* subcommand. An example of generating taxonomic classifications from QIIME and OTU clusters from UPARSE is given below.
 
 #Taxonomic classifications
 
@@ -27,8 +27,8 @@ sed -i 's/;size=[0-9]*;//g' seq_otus.txt
 These files can then be imported into a time-series database HDF5 file with the *add taxonomy* and *add sequence_clusters* subcommands:
 
 ```
-timeclust add taxonomy -i timeclust_filtered.h5 -d assigned_taxonomy/seq.unique_tax_assignments.txt
-timeclust add sequence_clusters -i timeclust_filtered.h5 -d seq_otus.txt
+ananke add taxonomy -i timeclust_filtered.h5 -d assigned_taxonomy/seq.unique_tax_assignments.txt
+ananke add sequence_clusters -i timeclust_filtered.h5 -d seq_otus.txt
 ```
 
-This information will now appear in the tables in the [timeclust-ui](https://github.com/beiko-lab/timeclust-ui) package, and allow you to explore your data by OTUs.
+This information will now appear in the tables in the [ananke-ui](https://github.com/beiko-lab/ananke-ui) package, and allow you to explore your data by OTUs.
