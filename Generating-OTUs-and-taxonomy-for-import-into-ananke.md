@@ -27,8 +27,8 @@ sed -i 's/;size=[0-9]*;//g' seq_otus.txt
 These files can then be imported into a time-series database HDF5 file with the *add taxonomy* and *add sequence_clusters* subcommands:
 
 ```
-ananke add taxonomy -i timeclust_filtered.h5 -d assigned_taxonomy/seq.unique_tax_assignments.txt
-ananke add sequence_clusters -i timeclust_filtered.h5 -d seq_otus.txt
+ananke add taxonomy -i ananke_filtered.h5 -d assigned_taxonomy/seq.unique_tax_assignments.txt
+ananke add sequence_clusters -i ananke_filtered.h5 -d seq_otus.txt
 ```
 
 This information will now appear in the tables in the [ananke-ui](https://github.com/beiko-lab/ananke-ui) package, and allow you to explore your data by OTUs.
