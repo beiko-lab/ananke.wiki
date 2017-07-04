@@ -1,8 +1,8 @@
-#Generating additional information for import into *Ananke*
+# Generating additional information for import into *Ananke*
 
 Taxonomic classifications and OTU numbers can be imported into *Ananke*, but they must be generated from the unique sequence file output from the *tabulate* subcommand. An example of generating taxonomic classifications from QIIME and OTU clusters from UPARSE is given below.
 
-#Taxonomic classifications
+# Taxonomic classifications
 
 ```
 assign_taxonomy.py -m rdp -i seq.unique.fasta -o assigned_taxonomy
@@ -10,7 +10,7 @@ assign_taxonomy.py -m rdp -i seq.unique.fasta -o assigned_taxonomy
 sed -i 's/;size=[0-9]*;//g' assigned_taxonomy/seq.unique_tax_assignments.txt
 ```
 
-#OTU clusters
+# OTU clusters
 
 An example sing the [UPARSE pipeline](http://drive5.com/usearch/manual/uparse_pipeline.html)
 Makes use of a [uclust-to-QIIME conversion script I wrote](https://github.com/neufeld/MESaS/blob/master/scripts/mesas-uc2clust).
@@ -23,7 +23,7 @@ mesas-uc2clust -t 6 map.uc seq_otus.txt
 sed -i 's/;size=[0-9]*;//g' seq_otus.txt
 ```
 
-#Importing to time-series database
+# Importing to time-series database
 These files can then be imported into a time-series database HDF5 file with the *add taxonomy* and *add sequence_clusters* subcommands:
 
 ```
