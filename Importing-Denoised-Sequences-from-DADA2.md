@@ -14,7 +14,7 @@ It may be preferred to denoise your sequences before aggregating the temporal pr
 
 In this case, our input data are pre-assembled Illumina FASTQ files fetched from EBI. Here is a BASH script that will download the metadata and the sequence files.
 
-**fetchData.sh**
+**fetchData.sh**:
 ```
 #!/bin/bash
 
@@ -53,7 +53,7 @@ In the sequence_data directory, you will now have the `.fastq.gz` sequence files
 
 Now we need to modify the METADATA.txt file to contain a column where the dates are given as integer offsets from the earliest date. We will use the R library `lubridate` for this purpose.
 
-**fixDates.R**
+**fixDates.R**:
 ```
 library(lubridate)
 md <- read.table("sequence_data/METADATA.txt",sep="\t",header=TRUE,comment.char="")
@@ -64,3 +64,48 @@ write.table(md, "sequence_data/METADATA_time.txt", sep="\t", quote=FALSE, row.na
 ```
 
 ### Denoise with DADA2
+
+Once again in R, we will denoise the sequences that were just downloaded.
+
+**runDADA2.R**:
+```
+library(dada2)
+path <- "./sequence_data"
+fqs <- sort(list.files(path, pattern=".fastq.gz"))
+sample.names <- sapply(strsplit(fqs, "\\."), `[`, 1)
+fqs <- file.path(path, fqs)
+#The quality profile step helps inform the trimming length in filterAndTrim, 
+# which has been omitted here as these data were filtered before submission to EBI
+#plotQualityProfile(fqs[1:2])
+filt_path <- file.path(path, "filtered")
+filtfqs <- file.path(filt_path, paste0(sample.names, "_filt.fastq.gz"))
+
+#Leaving out trunclen since these data saw some truncation before EBI submission
+out <- filterAndTrim(fqs, filtfqs,
+              maxN=0, maxEE=2, truncQ=2, rm.phix=TRUE,
+              compress=TRUE, multithread=TRUE)
+err <- learnErrors(filtfqs, multithread=TRUE)
+derepFs <- derepFastq(filtfqs, verbose=TRUE)
+names(derepFs) <- sample.names
+#This is the main denoise step
+dadaFs <- dada(derepFs, err=err, multithread=TRUE, OMEGA_A=1e-20)
+seqtab <- makeSequenceTable(dadaFs)
+seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
+#This is used to track the sequences through each stage, just as a sanity check
+getN <- function(x) sum(getUniques(x))
+track <- cbind(out, sapply(dadaFs, getN), rowSums(seqtab), rowSums(seqtab.nochim))
+colnames(track) <- c("input", "filtered", "denoised", "tabled", "nonchim")
+rownames(track) <- sample.names
+print(track)
+write.table(t(seqtab.nochim), "dada2_export.csv")
+```
+
+### Import into Ananke
+
+It is now a simple command to import those denoised sequences into Ananke:
+
+```
+ananke import_from_dada2 -i dada2_export.csv -m sequence_data/METADATA_nolow.txt -t time_points -f seq.unique.dada2.fasta -o mendota_ananke.h5
+```
+
+The `mendota_ananke.h5` file can now be filtered and clustered with Ananke, and visualized with Ananke-UI. The seq.unique.dada2.fasta file can be used in your preferred classification pipeline, and can be clustered with your usual pipeline to allow contrasts between sequence-identity clusters and time-series clusters.
