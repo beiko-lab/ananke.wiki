@@ -15,7 +15,7 @@ It may be preferred to denoise your sequences before aggregating the temporal pr
 In this case, our input data are pre-assembled Illumina FASTQ files fetched from EBI. Here is a BASH script that will download the metadata and the sequence files.
 
 **fetchData.sh**:
-```
+```bash
 #!/bin/bash
 
 #Set the project accession (example given here is Lake Mendota 11-year time-series)
@@ -54,12 +54,16 @@ In the sequence_data directory, you will now have the `.fastq.gz` sequence files
 Now we need to modify the METADATA.txt file to contain a column where the dates are given as integer offsets from the earliest date. We will use the R library `lubridate` for this purpose.
 
 **fixDates.R**:
-```
+```R
 library(lubridate)
+
 md <- read.table("sequence_data/METADATA.txt",sep="\t",header=TRUE,comment.char="")
+
 minDate <- min(as.Date(md$collection_timestamp, format="%m/%d/%Y"))
 md$time_points <- as.numeric(as.Date(md$collection_timestamp, format="%m/%d/%Y") - minDate)
+
 colnames(md)[1] <- "#SampleID"
+
 write.table(md, "sequence_data/METADATA_time.txt", sep="\t", quote=FALSE, row.names=FALSE)
 ```
 
@@ -68,35 +72,46 @@ write.table(md, "sequence_data/METADATA_time.txt", sep="\t", quote=FALSE, row.na
 Once again in R, we will denoise the sequences that were just downloaded.
 
 **runDADA2.R**:
-```
+```R
 library(dada2)
+
 path <- "./sequence_data"
 fqs <- sort(list.files(path, pattern=".fastq.gz"))
 sample.names <- sapply(strsplit(fqs, "\\."), `[`, 1)
 fqs <- file.path(path, fqs)
-#The quality profile step helps inform the trimming length in filterAndTrim, 
+
+# The quality profile step helps inform the trimming length in filterAndTrim, 
 # which has been omitted here as these data were filtered before submission to EBI
 #plotQualityProfile(fqs[1:2])
 filt_path <- file.path(path, "filtered")
 filtfqs <- file.path(filt_path, paste0(sample.names, "_filt.fastq.gz"))
 
-#Leaving out trunclen since these data saw some truncation before EBI submission
+# Leaving out trunclen since these data saw some truncation before EBI submission
 out <- filterAndTrim(fqs, filtfqs,
               maxN=0, maxEE=2, truncQ=2, rm.phix=TRUE,
               compress=TRUE, multithread=TRUE)
+
+# Error estimation step
 err <- learnErrors(filtfqs, multithread=TRUE)
 derepFs <- derepFastq(filtfqs, verbose=TRUE)
 names(derepFs) <- sample.names
-#This is the main denoise step
+
+# This is the main denoise step
 dadaFs <- dada(derepFs, err=err, multithread=TRUE, OMEGA_A=1e-20)
+
+# Build the table
 seqtab <- makeSequenceTable(dadaFs)
+# Remove chimeras
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
-#This is used to track the sequences through each stage, just as a sanity check
+
+# This is used to track the sequences through each stage, just as a sanity check
 getN <- function(x) sum(getUniques(x))
 track <- cbind(out, sapply(dadaFs, getN), rowSums(seqtab), rowSums(seqtab.nochim))
 colnames(track) <- c("input", "filtered", "denoised", "tabled", "nonchim")
 rownames(track) <- sample.names
 print(track)
+
+# Export table from DADA2 to text table
 write.table(t(seqtab.nochim), "dada2_export.csv")
 ```
 
